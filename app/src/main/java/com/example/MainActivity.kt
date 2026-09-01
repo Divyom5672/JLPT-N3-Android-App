@@ -161,6 +161,11 @@ fun JlptN3App(
                             onSelectWeek = { weekNum ->
                                 selectedWeek = weekNum
                             },
+                            onSelectCustomCategory = { cat ->
+                                viewModel.selectCategory(cat.id)
+                                viewModel.randomizeDeck()
+                                activeCategory = cat
+                            },
                             onBackToHome = {
                                 selectedSection = null
                             }

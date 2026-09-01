@@ -162,7 +162,7 @@ fun HomeScreen(
                     jpTitle = "漢字",
                     enTitle = "Kanji Course",
                     planBadge = "6 Weeks · 42 Days · $kanjiCount Cards",
-                    description = "Comprehensive characters with on/kun readings and English meanings.",
+                    description = "Learn Kanji by learning direct Kanji vocabulary",
                     masteredCount = kanjiMastered,
                     watermarkGlyph = "漢",
                     buttonText = "Study Kanji",
@@ -281,9 +281,13 @@ private fun SectionHomeCard(
     Card(
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(
-            containerColor = Color(0xFFEFE8DB).copy(alpha = 0.95f) // Warm parchment
+            containerColor = Color(0xFF141926).copy(alpha = 0.32f) // Very translucent glassmorphic backdrop
         ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
+        border = androidx.compose.foundation.BorderStroke(
+            width = 1.dp,
+            color = Color(0xFFE2B670).copy(alpha = 0.45f)
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         modifier = modifier.clickable { onClick() }
     ) {
         Box(
@@ -294,10 +298,10 @@ private fun SectionHomeCard(
             // Faded Japanese Glyph Watermark in bottom/right
             Text(
                 text = watermarkGlyph,
-                fontSize = 90.sp,
+                fontSize = 92.sp,
                 fontWeight = FontWeight.Bold,
                 fontFamily = FontFamily.Serif,
-                color = Color(0xFF1E212B).copy(alpha = 0.10f),
+                color = Color(0xFFE2B670).copy(alpha = 0.12f),
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
                     .padding(bottom = 0.dp, end = 4.dp)
@@ -318,7 +322,7 @@ private fun SectionHomeCard(
                             fontSize = 32.sp,
                             fontWeight = FontWeight.Bold,
                             fontFamily = FontFamily.Serif,
-                            color = Color(0xFF1E212B)
+                            color = Color(0xFFFAF8F5)
                         )
 
                         // English Subtitle
@@ -326,32 +330,36 @@ private fun SectionHomeCard(
                             text = enTitle,
                             fontSize = 16.sp,
                             fontWeight = FontWeight.Bold,
-                            color = Color(0xFF2B2E3A)
+                            color = Color(0xFFE2B670)
                         )
                     }
 
                     // Plan Badge
                     Surface(
-                        color = Color(0xFF1E212B).copy(alpha = 0.08f),
-                        shape = RoundedCornerShape(10.dp)
+                        color = Color(0xFF0F172A).copy(alpha = 0.65f),
+                        shape = RoundedCornerShape(10.dp),
+                        border = androidx.compose.foundation.BorderStroke(
+                            1.dp,
+                            Color(0xFFE2B670).copy(alpha = 0.40f)
+                        )
                     ) {
                         Text(
                             text = planBadge,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
-                            color = Color(0xFF70281C),
+                            color = Color(0xFFFFD59E),
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
                         )
                     }
                 }
 
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(10.dp))
 
                 Text(
                     text = description,
-                    fontSize = 12.sp,
-                    color = Color(0xFF4A4E5A),
-                    lineHeight = 18.sp,
+                    fontSize = 13.sp,
+                    color = Color(0xFFE2E8F0),
+                    lineHeight = 19.sp,
                     modifier = Modifier.widthIn(max = 420.dp)
                 )
 
@@ -367,7 +375,7 @@ private fun SectionHomeCard(
                             Icon(
                                 imageVector = Icons.Default.CheckCircle,
                                 contentDescription = null,
-                                tint = Color(0xFF16A34A),
+                                tint = Color(0xFF4ADE80),
                                 modifier = Modifier.size(16.dp)
                             )
                             Spacer(modifier = Modifier.size(4.dp))
@@ -375,7 +383,7 @@ private fun SectionHomeCard(
                                 text = "$masteredCount mastered",
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.SemiBold,
-                                color = Color(0xFF16A34A)
+                                color = Color(0xFF4ADE80)
                             )
                         }
                     } else {
@@ -383,7 +391,7 @@ private fun SectionHomeCard(
                             text = "Days 1 – 7 per week",
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Medium,
-                            color = Color(0xFF71717A)
+                            color = Color(0xFF94A3B8)
                         )
                     }
 

@@ -41,6 +41,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.data.model.Category
 import com.example.data.model.FlashcardEntity
 import com.example.data.model.WeekInfo
 import com.example.data.seed.InitialData
@@ -50,6 +51,7 @@ fun WeekSelectScreen(
     sectionType: String, // "kanji" or "vocab"
     allCards: List<FlashcardEntity>,
     onSelectWeek: (Int) -> Unit,
+    onSelectCustomCategory: (Category) -> Unit,
     onBackToHome: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -57,7 +59,16 @@ fun WeekSelectScreen(
     val isKanji = sectionType == "kanji"
     val sectionTitleJp = if (isKanji) "漢字コース" else "単語コース"
     val sectionTitleEn = if (isKanji) "Kanji Course" else "Vocabulary Course"
-    val prefix = if (isKanji) "w" else "v_w"
+    val customCategory = if (isKanji) InitialData.YOUR_KANJI_CATEGORY else InitialData.YOUR_VOCAB_CATEGORY
+
+    val customCards = allCards.filter {
+        if (isKanji) {
+            it.categoryId == "custom_kanji" || (it.isCustom && !it.categoryId.startsWith("v_") && it.categoryId != "custom_vocab")
+        } else {
+            it.categoryId == "custom_vocab" || (it.isCustom && (it.categoryId.startsWith("v_") || it.categoryId == "custom_vocab"))
+        }
+    }
+    val customMasteredCount = customCards.count { it.status == "MASTERED" }
 
     Box(
         modifier = modifier
@@ -131,7 +142,7 @@ fun WeekSelectScreen(
                 )
             }
 
-            Spacer(modifier = Modifier.height(20.dp))
+            Spacer(modifier = Modifier.height(16.dp))
 
             // Main Screen Header Title
             Text(
@@ -143,18 +154,18 @@ fun WeekSelectScreen(
                 textAlign = TextAlign.Center
             )
 
-            Spacer(modifier = Modifier.height(6.dp))
+            Spacer(modifier = Modifier.height(4.dp))
 
             Text(
-                text = "Select a week to access its 7 daily study modules (Days 1–7)",
+                text = "Select a week or study your own saved words",
                 fontSize = 13.sp,
                 color = Color(0xFF939BB0),
                 textAlign = TextAlign.Center
             )
 
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(16.dp))
 
-            // Grid of Week Cards
+            // Grid of Week Cards + Your Kanji / Your Vocab Card
             LazyVerticalGrid(
                 columns = GridCells.Adaptive(minSize = 150.dp),
                 contentPadding = PaddingValues(bottom = 24.dp),
@@ -162,6 +173,16 @@ fun WeekSelectScreen(
                 verticalArrangement = Arrangement.spacedBy(14.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
+                // Special "Your Kanji" / "Your Vocab" Card
+                item {
+                    CustomCategoryCard(
+                        category = customCategory,
+                        cardCount = customCards.size,
+                        masteredCount = customMasteredCount,
+                        onClick = { onSelectCustomCategory(customCategory) }
+                    )
+                }
+
                 items(weeks, key = { it.weekNumber }) { week ->
                     val weekCards = allCards.filter { 
                         if (isKanji) {
@@ -179,6 +200,95 @@ fun WeekSelectScreen(
                         masteredCount = masteredCount,
                         onClick = { onSelectWeek(week.weekNumber) }
                     )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CustomCategoryCard(
+    category: Category,
+    cardCount: Int,
+    masteredCount: Int,
+    onClick: () -> Unit
+) {
+    Card(
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = Color(0xFF2A1C1C) // Warm Terracotta tint
+        ),
+        border = androidx.compose.foundation.BorderStroke(1.5.dp, Color(0xFFC0392B)),
+        elevation = CardDefaults.cardElevation(defaultElevation = 6.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .aspectRatio(1.15f)
+            .clickable { onClick() }
+            .testTag("custom_category_card_${category.id}")
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(14.dp)
+        ) {
+            // Large Faded Watermark Glyph on Top Right
+            Text(
+                text = "自",
+                fontSize = 64.sp,
+                fontWeight = FontWeight.Bold,
+                fontFamily = FontFamily.Serif,
+                color = Color(0xFFC0392B).copy(alpha = 0.30f),
+                modifier = Modifier.align(Alignment.TopEnd)
+            )
+
+            Column(
+                modifier = Modifier.fillMaxSize(),
+                verticalArrangement = Arrangement.SpaceBetween
+            ) {
+                Column {
+                    Text(
+                        text = category.jpName,
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.Bold,
+                        fontFamily = FontFamily.Serif,
+                        color = Color(0xFFE2B670) // Warm Gold
+                    )
+
+                    Text(
+                        text = "${category.enName} · Custom",
+                        fontSize = 12.sp,
+                        color = Color(0xFFE5A496),
+                        fontWeight = FontWeight.Medium
+                    )
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Surface(
+                        color = Color(0xFF1E1010),
+                        shape = RoundedCornerShape(10.dp),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFC0392B).copy(alpha = 0.5f))
+                    ) {
+                        Text(
+                            text = "$cardCount cards",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = Color(0xFFFAF8F5),
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                        )
+                    }
+
+                    if (masteredCount > 0) {
+                        Text(
+                            text = "✓ $masteredCount",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFF4ADE80)
+                        )
+                    }
                 }
             }
         }

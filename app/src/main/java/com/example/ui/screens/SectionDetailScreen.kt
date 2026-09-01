@@ -48,6 +48,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.model.Category
@@ -70,10 +72,13 @@ fun SectionDetailScreen(
     var showAddDialog by remember { mutableStateOf(false) }
 
     // Filter cards for this category
-    val cards = if (category.id == "custom") {
-        state.allCards.filter { it.isCustom || it.categoryId == "custom" }
-    } else {
-        state.allCards.filter { it.categoryId == category.id }
+    val isVocab = category.sectionType == "vocab" || category.id.startsWith("v_") || category.id == "custom_vocab"
+
+    val cards = when (category.id) {
+        "custom_kanji" -> state.allCards.filter { it.categoryId == "custom_kanji" || (it.isCustom && !it.categoryId.startsWith("v_") && it.categoryId != "custom_vocab") }
+        "custom_vocab" -> state.allCards.filter { it.categoryId == "custom_vocab" || (it.isCustom && (it.categoryId.startsWith("v_") || it.categoryId == "custom_vocab")) }
+        "custom" -> state.allCards.filter { it.isCustom || it.categoryId == "custom" }
+        else -> state.allCards.filter { it.categoryId == category.id }
     }
 
     Box(
@@ -103,8 +108,14 @@ fun SectionDetailScreen(
                     )
                 }
 
+                val breadcrumb = when (category.id) {
+                    "custom_kanji" -> "漢字 Kanji · あなたの漢字 (Your Kanji)"
+                    "custom_vocab" -> "単語 Vocab · あなたの単語 (Your Vocab)"
+                    else -> "${if (isVocab) "単語 Vocab" else "漢字 Kanji"} · 第${category.weekNumber}週 / ${category.jpName} (${category.enName})"
+                }
+
                 Text(
-                    text = "${if (category.id.startsWith("v_")) "単語 Vocab" else "漢字 Kanji"} · 第${category.weekNumber}週 / ${category.jpName} (${category.enName})",
+                    text = breadcrumb,
                     color = Color(0xFF94A3B8),
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Medium
@@ -273,12 +284,73 @@ fun SectionDetailScreen(
                             LazyColumn(
                                 modifier = Modifier
                                     .fillMaxSize()
-                                    .padding(horizontal = 20.dp, vertical = 16.dp)
+                                    .padding(horizontal = 14.dp, vertical = 12.dp)
                             ) {
+                                // Fixed Column Header Bar
+                                item {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 4.dp, vertical = 8.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(
+                                            text = "WORD",
+                                            fontSize = 11.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            letterSpacing = 0.8.sp,
+                                            color = Color(0xFF8C8272),
+                                            modifier = Modifier.width(if (isVocab) 110.dp else 76.dp)
+                                        )
+
+                                        if (!isVocab) {
+                                            Spacer(modifier = Modifier.width(8.dp))
+
+                                            Text(
+                                                text = "READING",
+                                                fontSize = 11.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                letterSpacing = 0.8.sp,
+                                                color = Color(0xFF8C8272),
+                                                modifier = Modifier.width(84.dp)
+                                            )
+                                        }
+
+                                        Spacer(modifier = Modifier.width(8.dp))
+
+                                        Text(
+                                            text = "ENGLISH MEANING",
+                                            fontSize = 11.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            letterSpacing = 0.8.sp,
+                                            color = Color(0xFF8C8272),
+                                            modifier = Modifier.weight(1f)
+                                        )
+
+                                        Spacer(modifier = Modifier.width(6.dp))
+
+                                        Text(
+                                            text = "#",
+                                            fontSize = 11.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = Color(0xFF8C8272),
+                                            textAlign = TextAlign.End,
+                                            modifier = Modifier.width(48.dp)
+                                        )
+                                    }
+
+                                    HorizontalDivider(
+                                        color = Color(0xFFE2DAC8),
+                                        thickness = 1.5.dp,
+                                        modifier = Modifier.padding(bottom = 4.dp)
+                                    )
+                                }
+
                                 itemsIndexed(cards, key = { _, card -> card.id }) { index, card ->
                                     WordListItemRow(
                                         indexNumber = String.format("%02d", index + 1),
                                         card = card,
+                                        showReading = !isVocab,
                                         onToggleBookmark = { viewModel.toggleBookmark(card) }
                                     )
 
@@ -286,7 +358,7 @@ fun SectionDetailScreen(
                                         HorizontalDivider(
                                             color = Color(0xFFEBE5D5),
                                             thickness = 1.dp,
-                                            modifier = Modifier.padding(vertical = 4.dp)
+                                            modifier = Modifier.padding(vertical = 2.dp)
                                         )
                                     }
                                 }
@@ -323,74 +395,136 @@ fun SectionDetailScreen(
 private fun WordListItemRow(
     indexNumber: String,
     card: FlashcardEntity,
+    showReading: Boolean,
     onToggleBookmark: () -> Unit
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 12.dp, horizontal = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween
+            .padding(vertical = 8.dp, horizontal = 4.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        // Left Column: Kanji character
-        Text(
-            text = card.kanji,
-            fontSize = 28.sp,
-            fontWeight = FontWeight.Bold,
-            fontFamily = FontFamily.Serif,
-            color = Color(0xFF1E212B),
-            modifier = Modifier.widthIn(min = 70.dp)
-        )
-
-        Spacer(modifier = Modifier.width(16.dp))
-
-        // Middle Column: Hiragana and Meaning
-        Column(
-            modifier = Modifier.weight(1f)
+        // 1. Japanese Word Column (Fixed width: 110.dp if no reading, 76.dp if with reading)
+        val wordColWidth = if (showReading) 76.dp else 110.dp
+        Box(
+            modifier = Modifier.width(wordColWidth),
+            contentAlignment = Alignment.CenterStart
         ) {
             Text(
-                text = card.hiragana,
-                fontSize = 13.sp,
+                text = card.kanji,
+                fontSize = if (showReading) getWordFontSize(card.kanji) else getVocabWordFontSize(card.kanji),
                 fontWeight = FontWeight.Bold,
-                color = Color(0xFFC0392B) // Terracotta Red Reading
-            )
-
-            Spacer(modifier = Modifier.height(2.dp))
-
-            Text(
-                text = card.meaning,
-                fontSize = 13.sp,
-                color = Color(0xFF333745),
-                lineHeight = 17.sp
+                fontFamily = FontFamily.Serif,
+                color = Color(0xFF1E212B),
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis
             )
         }
 
-        Spacer(modifier = Modifier.width(12.dp))
+        // 2. Reading Column (Only shown for Kanji, removed for Vocabulary)
+        if (showReading) {
+            Spacer(modifier = Modifier.width(8.dp))
 
-        // Right Column: Index Number and Bookmark button
+            Box(
+                modifier = Modifier.width(84.dp),
+                contentAlignment = Alignment.CenterStart
+            ) {
+                Text(
+                    text = card.hiragana,
+                    fontSize = getReadingFontSize(card.hiragana),
+                    fontWeight = FontWeight.SemiBold,
+                    color = Color(0xFFC0392B), // Terracotta Red Reading
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.width(8.dp))
+
+        // 3. English Meaning Column (Flexible width: weight(1f), Starts at exactly same X)
+        Box(
+            modifier = Modifier.weight(1f),
+            contentAlignment = Alignment.CenterStart
+        ) {
+            Text(
+                text = card.meaning,
+                fontSize = getListMeaningFontSize(card.meaning),
+                fontWeight = FontWeight.Normal,
+                color = Color(0xFF333745),
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+
+        Spacer(modifier = Modifier.width(6.dp))
+
+        // 4. Item Number & Bookmark Column (Fixed width: 48.dp, Starts at exactly same X)
         Row(
+            modifier = Modifier.width(48.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
+            horizontalArrangement = Arrangement.End
         ) {
             IconButton(
                 onClick = onToggleBookmark,
-                modifier = Modifier.size(28.dp)
+                modifier = Modifier.size(24.dp)
             ) {
                 Icon(
                     imageVector = if (card.isBookmarked) Icons.Default.Bookmark else Icons.Default.BookmarkBorder,
                     contentDescription = "Bookmark",
                     tint = if (card.isBookmarked) Color(0xFFC0392B) else Color(0xFFB0A696),
-                    modifier = Modifier.size(18.dp)
+                    modifier = Modifier.size(16.dp)
                 )
             }
 
             Text(
                 text = indexNumber,
-                fontSize = 12.sp,
+                fontSize = 11.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = Color(0xFFB8AE9E),
-                modifier = Modifier.padding(start = 4.dp)
+                color = Color(0xFF9E9484),
+                maxLines = 1,
+                softWrap = false
             )
         }
+    }
+}
+
+private fun getVocabWordFontSize(text: String): androidx.compose.ui.unit.TextUnit {
+    return when {
+        text.length <= 4 -> 19.sp
+        text.length <= 7 -> 16.sp
+        text.length <= 10 -> 13.5.sp
+        else -> 11.5.sp
+    }
+}
+
+private fun getWordFontSize(text: String): TextUnit {
+    return when {
+        text.length <= 2 -> 20.sp
+        text.length <= 4 -> 16.sp
+        text.length <= 6 -> 13.sp
+        else -> 11.sp
+    }
+}
+
+private fun getReadingFontSize(text: String): TextUnit {
+    return when {
+        text.length <= 4 -> 13.sp
+        text.length <= 7 -> 11.5.sp
+        text.length <= 10 -> 10.sp
+        else -> 8.5.sp
+    }
+}
+
+private fun getListMeaningFontSize(text: String): TextUnit {
+    return when {
+        text.length <= 16 -> 13.sp
+        text.length <= 24 -> 11.5.sp
+        text.length <= 35 -> 10.sp
+        text.length <= 48 -> 8.5.sp
+        else -> 7.5.sp
     }
 }

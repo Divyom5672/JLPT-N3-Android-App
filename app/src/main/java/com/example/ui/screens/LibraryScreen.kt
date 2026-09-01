@@ -1,6 +1,5 @@
 package com.example.ui.screens
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -16,10 +15,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -27,7 +26,6 @@ import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
@@ -48,9 +46,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -61,6 +59,12 @@ import com.example.ui.components.AddCardBottomSheet
 import com.example.ui.viewmodel.FlashcardUiState
 import com.example.ui.viewmodel.FlashcardViewModel
 
+enum class LibrarySection(val label: String, val jpName: String) {
+    ALL("All", "全て"),
+    KANJI("Kanji", "漢字"),
+    VOCABULARY("Vocabulary", "単語")
+}
+
 @Composable
 fun LibraryScreen(
     state: FlashcardUiState,
@@ -68,6 +72,44 @@ fun LibraryScreen(
     modifier: Modifier = Modifier
 ) {
     var showAddCardSheet by remember { mutableStateOf(false) }
+    var selectedSection by remember { mutableStateOf(LibrarySection.ALL) }
+    var activeFilter by remember { mutableStateOf(FlashcardFilter.ALL) }
+    var searchQuery by remember { mutableStateOf("") }
+
+    // 1. Filter by Section from the entire database (state.allCards)
+    val sectionCards = when (selectedSection) {
+        LibrarySection.ALL -> state.allCards
+        LibrarySection.KANJI -> state.allCards.filter {
+            !it.categoryId.startsWith("v_") && it.categoryId != "custom_vocab"
+        }
+        LibrarySection.VOCABULARY -> state.allCards.filter {
+            it.categoryId.startsWith("v_") || it.categoryId == "custom_vocab"
+        }
+    }
+
+    // 2. Filter by Learning Status
+    val statusCards = when (activeFilter) {
+        FlashcardFilter.ALL -> sectionCards
+        FlashcardFilter.NEW -> sectionCards.filter { it.status == "NEW" }
+        FlashcardFilter.REVIEW -> sectionCards.filter { it.status == "REVIEW" }
+        FlashcardFilter.MASTERED -> sectionCards.filter { it.status == "MASTERED" }
+        FlashcardFilter.BOOKMARKED -> sectionCards.filter { it.isBookmarked }
+    }
+
+    // 3. Filter by Search Query
+    val displayedCards = if (searchQuery.isBlank()) {
+        statusCards
+    } else {
+        val q = searchQuery.trim().lowercase()
+        statusCards.filter { card ->
+            card.kanji.lowercase().contains(q) ||
+            card.hiragana.lowercase().contains(q) ||
+            card.meaning.lowercase().contains(q)
+        }
+    }
+
+    val kanjiTotal = state.allCards.count { !it.categoryId.startsWith("v_") && it.categoryId != "custom_vocab" }
+    val vocabTotal = state.allCards.count { it.categoryId.startsWith("v_") || it.categoryId == "custom_vocab" }
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -89,13 +131,13 @@ fun LibraryScreen(
         ) {
             // Search Input Field
             OutlinedTextField(
-                value = state.searchQuery,
-                onValueChange = { viewModel.setSearchQuery(it) },
-                placeholder = { Text("Search Kanji, Hiragana or Meaning...") },
+                value = searchQuery,
+                onValueChange = { searchQuery = it },
+                placeholder = { Text("Search word, kanji or meaning...") },
                 leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
                 trailingIcon = {
-                    if (state.searchQuery.isNotEmpty()) {
-                        IconButton(onClick = { viewModel.setSearchQuery("") }) {
+                    if (searchQuery.isNotEmpty()) {
+                        IconButton(onClick = { searchQuery = "" }) {
                             Icon(Icons.Default.Clear, contentDescription = "Clear Search")
                         }
                     }
@@ -112,7 +154,56 @@ fun LibraryScreen(
                     .testTag("library_search_input")
             )
 
-            // Status Filter Chips Row
+            // Primary Section Selector Tabs (All, Kanji, Vocabulary)
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 4.dp)
+            ) {
+                Row(
+                    modifier = Modifier.padding(4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    LibrarySection.entries.forEach { section ->
+                        val isSelected = selectedSection == section
+                        val count = when (section) {
+                            LibrarySection.ALL -> state.allCards.size
+                            LibrarySection.KANJI -> kanjiTotal
+                            LibrarySection.VOCABULARY -> vocabTotal
+                        }
+
+                        Surface(
+                            shape = RoundedCornerShape(8.dp),
+                            color = if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent,
+                            modifier = Modifier
+                                .weight(1f)
+                                .clickable { selectedSection = section }
+                                .testTag("section_tab_${section.name.lowercase()}")
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(vertical = 6.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                Text(
+                                    text = "${section.jpName} ${section.label}",
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                Text(
+                                    text = "$count",
+                                    fontSize = 11.sp,
+                                    color = if (isSelected) MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.8f) else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Secondary Status Filter Chips Row
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -122,17 +213,25 @@ fun LibraryScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 FlashcardFilter.entries.forEach { filter ->
+                    val count = when (filter) {
+                        FlashcardFilter.ALL -> sectionCards.size
+                        FlashcardFilter.NEW -> sectionCards.count { it.status == "NEW" }
+                        FlashcardFilter.REVIEW -> sectionCards.count { it.status == "REVIEW" }
+                        FlashcardFilter.MASTERED -> sectionCards.count { it.status == "MASTERED" }
+                        FlashcardFilter.BOOKMARKED -> sectionCards.count { it.isBookmarked }
+                    }
+
                     val label = when (filter) {
-                        FlashcardFilter.ALL -> "All (${state.allCards.size})"
-                        FlashcardFilter.NEW -> "New"
-                        FlashcardFilter.REVIEW -> "Review"
-                        FlashcardFilter.MASTERED -> "Mastered"
-                        FlashcardFilter.BOOKMARKED -> "Saved"
+                        FlashcardFilter.ALL -> "All ($count)"
+                        FlashcardFilter.NEW -> "New ($count)"
+                        FlashcardFilter.REVIEW -> "Review ($count)"
+                        FlashcardFilter.MASTERED -> "Mastered ($count)"
+                        FlashcardFilter.BOOKMARKED -> "Saved ($count)"
                     }
 
                     FilterChip(
-                        selected = state.activeFilter == filter,
-                        onClick = { viewModel.setFilter(filter) },
+                        selected = activeFilter == filter,
+                        onClick = { activeFilter = filter },
                         label = { Text(label) },
                         colors = FilterChipDefaults.filterChipColors(
                             selectedContainerColor = MaterialTheme.colorScheme.primary,
@@ -143,7 +242,7 @@ fun LibraryScreen(
             }
 
             // Results List
-            if (state.filteredCards.isEmpty()) {
+            if (displayedCards.isEmpty()) {
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
@@ -163,7 +262,7 @@ fun LibraryScreen(
                     modifier = Modifier.fillMaxSize()
                 ) {
                     items(
-                        items = state.filteredCards,
+                        items = displayedCards,
                         key = { it.id }
                     ) { card ->
                         LibraryCardItem(
@@ -177,6 +276,8 @@ fun LibraryScreen(
 
         if (showAddCardSheet) {
             AddCardBottomSheet(
+                categories = InitialData.CUSTOM_CATEGORIES,
+                initialCategoryId = if (selectedSection == LibrarySection.VOCABULARY) "custom_vocab" else "custom_kanji",
                 onDismiss = { showAddCardSheet = false },
                 onAddCard = { kanji, hiragana, meaning, categoryId ->
                     viewModel.addCustomCard(kanji, hiragana, meaning, categoryId)
@@ -192,6 +293,7 @@ fun LibraryCardItem(
     onToggleBookmark: () -> Unit
 ) {
     val category = InitialData.getCategoryById(card.categoryId)
+    val isVocab = card.categoryId.startsWith("v_") || card.categoryId == "custom_vocab"
 
     Card(
         shape = RoundedCornerShape(16.dp),
@@ -212,7 +314,7 @@ fun LibraryCardItem(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            // Left Kanji & Furigana
+            // Left Content
             Column(modifier = Modifier.weight(1f)) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -222,20 +324,24 @@ fun LibraryCardItem(
                         text = card.kanji,
                         fontSize = 24.sp,
                         fontWeight = FontWeight.Bold,
+                        fontFamily = FontFamily.Serif,
                         color = MaterialTheme.colorScheme.onSurface
                     )
 
-                    Surface(
-                        shape = RoundedCornerShape(6.dp),
-                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
-                    ) {
-                        Text(
-                            text = card.hiragana,
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                        )
+                    // Only show reading badge for Kanji cards; removed for Vocabulary
+                    if (!isVocab && card.hiragana.isNotBlank() && card.hiragana != card.kanji) {
+                        Surface(
+                            shape = RoundedCornerShape(6.dp),
+                            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
+                        ) {
+                            Text(
+                                text = card.hiragana,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                            )
+                        }
                     }
                 }
 
@@ -254,8 +360,18 @@ fun LibraryCardItem(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
+                    val categoryTag = when (card.categoryId) {
+                        "custom_kanji" -> "漢字 · Your Kanji"
+                        "custom_vocab" -> "単語 · Your Vocab"
+                        else -> if (category != null) {
+                            "${if (isVocab) "単語 Vocab" else "漢字 Kanji"} · Week ${category.weekNumber} · ${category.enName}"
+                        } else {
+                            if (isVocab) "単語 Vocab" else "漢字 Kanji"
+                        }
+                    }
+
                     Text(
-                        text = if (category != null) "${if (card.categoryId.startsWith("v_")) "単語 Vocab" else "漢字 Kanji"} · Week ${category.weekNumber} · ${category.enName}" else "JLPT N3",
+                        text = categoryTag,
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.primary
                     )

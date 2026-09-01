@@ -35,7 +35,7 @@ import com.example.data.seed.InitialData
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AddCardBottomSheet(
-    categories: List<Category> = InitialData.CATEGORIES,
+    categories: List<Category> = InitialData.CUSTOM_CATEGORIES,
     initialCategoryId: String? = null,
     onDismiss: () -> Unit,
     onAddCard: (kanji: String, hiragana: String, meaning: String, categoryId: String) -> Unit
@@ -51,6 +51,7 @@ fun AddCardBottomSheet(
         )
     }
     var isDropdownExpanded by remember { mutableStateOf(false) }
+    val isVocab = selectedCategory.id == "custom_vocab"
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -64,35 +65,69 @@ fun AddCardBottomSheet(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Text(
-                text = "Add Custom N3 Flashcard",
+                text = "Add Custom Flashcard",
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface
             )
 
-            // Kanji Input
+            // Category Selection Dropdown (Only "Your Kanji" and "Your Vocab")
+            ExposedDropdownMenuBox(
+                expanded = isDropdownExpanded,
+                onExpandedChange = { isDropdownExpanded = !isDropdownExpanded }
+            ) {
+                OutlinedTextField(
+                    value = "${selectedCategory.jpName} (${selectedCategory.enName})",
+                    onValueChange = {},
+                    readOnly = true,
+                    label = { Text("Select Section") },
+                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = isDropdownExpanded) },
+                    modifier = Modifier
+                        .menuAnchor()
+                        .fillMaxWidth()
+                )
+
+                ExposedDropdownMenu(
+                    expanded = isDropdownExpanded,
+                    onDismissRequest = { isDropdownExpanded = false }
+                ) {
+                    InitialData.CUSTOM_CATEGORIES.forEach { category ->
+                        DropdownMenuItem(
+                            text = { Text("${category.jpName} (${category.enName})") },
+                            onClick = {
+                                selectedCategory = category
+                                isDropdownExpanded = false
+                            }
+                        )
+                    }
+                }
+            }
+
+            // Word Input
             OutlinedTextField(
                 value = kanji,
                 onValueChange = { kanji = it },
-                label = { Text("Kanji / Vocabulary (漢字)") },
-                placeholder = { Text("e.g., 桜") },
+                label = { Text(if (isVocab) "Vocabulary Word (単語)" else "Kanji / Word (漢字)") },
+                placeholder = { Text(if (isVocab) "e.g., 桜 or さくら" else "e.g., 桜") },
                 singleLine = true,
                 modifier = Modifier
                     .fillMaxWidth()
                     .testTag("input_kanji")
             )
 
-            // Hiragana Reading Input
-            OutlinedTextField(
-                value = hiragana,
-                onValueChange = { hiragana = it },
-                label = { Text("Hiragana Reading (ひらがな)") },
-                placeholder = { Text("e.g., さくら") },
-                singleLine = true,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("input_hiragana")
-            )
+            // Hiragana Reading Input (shown when Kanji is selected, or optional for Vocab)
+            if (!isVocab) {
+                OutlinedTextField(
+                    value = hiragana,
+                    onValueChange = { hiragana = it },
+                    label = { Text("Hiragana Reading (ひらがな)") },
+                    placeholder = { Text("e.g., さくら") },
+                    singleLine = true,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("input_hiragana")
+                )
+            }
 
             // English Meaning Input
             OutlinedTextField(
@@ -105,38 +140,6 @@ fun AddCardBottomSheet(
                     .fillMaxWidth()
                     .testTag("input_meaning")
             )
-
-            // Category Selection Dropdown
-            ExposedDropdownMenuBox(
-                expanded = isDropdownExpanded,
-                onExpandedChange = { isDropdownExpanded = !isDropdownExpanded }
-            ) {
-                OutlinedTextField(
-                    value = "${selectedCategory.jpName} (${selectedCategory.enName})",
-                    onValueChange = {},
-                    readOnly = true,
-                    label = { Text("Category") },
-                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = isDropdownExpanded) },
-                    modifier = Modifier
-                        .menuAnchor()
-                        .fillMaxWidth()
-                )
-
-                ExposedDropdownMenu(
-                    expanded = isDropdownExpanded,
-                    onDismissRequest = { isDropdownExpanded = false }
-                ) {
-                    InitialData.CATEGORIES.forEach { category ->
-                        DropdownMenuItem(
-                            text = { Text("${category.jpName} (${category.enName})") },
-                            onClick = {
-                                selectedCategory = category
-                                isDropdownExpanded = false
-                            }
-                        )
-                    }
-                }
-            }
 
             Spacer(modifier = Modifier.height(8.dp))
 

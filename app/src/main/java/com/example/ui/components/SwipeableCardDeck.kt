@@ -154,14 +154,13 @@ fun SwipeableCardDeck(
                 val isRightSwipe = currentOffsetX > 0
                 val overlayAlpha = (abs(currentOffsetX) / swipeThreshold).coerceIn(0f, 1f)
 
+                // Outer container handles translation, drag gestures and tilt in screen coordinate space
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
                         .offset { IntOffset(currentOffsetX.roundToInt(), offsetY.value.roundToInt()) }
                         .graphicsLayer {
                             rotationZ = rotationAngle
-                            rotationY = flipRotationAnim.value
-                            cameraDistance = 12 * density
                         }
                         .pointerInput(activeCard.id) {
                             detectDragGestures(
@@ -209,22 +208,32 @@ fun SwipeableCardDeck(
                             }
                         }
                 ) {
-                    if (flipRotationAnim.value <= 90f) {
-                        FlashcardFront(
-                            card = activeCard,
-                            onToggleBookmark = { onToggleBookmark(activeCard) }
-                        )
-                    } else {
-                        // Render Back side (injected graphicsLayer rotation inversion to prevent reverse text rendering)
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .graphicsLayer { rotationY = 180f }
-                        ) {
-                            FlashcardBack(
+                    // Inner container handles 3D Card Flip only, without inverting outer drag coordinates
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .graphicsLayer {
+                                rotationY = flipRotationAnim.value
+                                cameraDistance = 14 * density
+                            }
+                    ) {
+                        if (flipRotationAnim.value <= 90f) {
+                            FlashcardFront(
                                 card = activeCard,
                                 onToggleBookmark = { onToggleBookmark(activeCard) }
                             )
+                        } else {
+                            // Render Back side (injected graphicsLayer rotation inversion to prevent reverse text rendering)
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .graphicsLayer { rotationY = 180f }
+                            ) {
+                                FlashcardBack(
+                                    card = activeCard,
+                                    onToggleBookmark = { onToggleBookmark(activeCard) }
+                                )
+                            }
                         }
                     }
 

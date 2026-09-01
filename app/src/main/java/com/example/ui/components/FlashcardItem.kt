@@ -216,6 +216,7 @@ fun FlashcardBack(
     onToggleBookmark: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val isVocab = card.categoryId.startsWith("v_")
     val category = InitialData.KANJI_CATEGORIES.find { it.id == card.categoryId }
         ?: InitialData.VOCAB_CATEGORIES.find { it.id == card.categoryId }
 
@@ -247,7 +248,7 @@ fun FlashcardBack(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "MEANING & READING",
+                    text = if (isVocab) "ENGLISH MEANING" else "MEANING & READING",
                     style = MaterialTheme.typography.labelSmall,
                     letterSpacing = 1.2.sp,
                     fontWeight = FontWeight.Bold,
@@ -266,91 +267,127 @@ fun FlashcardBack(
                 }
             }
 
-            // Details Body (Scrollable for smaller screens)
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f)
-                    .verticalScroll(rememberScrollState())
-                    .padding(vertical = 4.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
-            ) {
-                // Word Display Block
+            // Details Body
+            if (isVocab) {
+                // Vocabulary Backside: Just English Meaning prominently centered
                 Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f)
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                    verticalArrangement = Arrangement.Center
                 ) {
-                    val baseSp = getDynamicFontSize(card.kanji).value * 0.8f
-                    val kanjiSize = baseSp.coerceAtMost(32f).sp
                     Text(
-                        text = card.kanji,
-                        fontSize = kanjiSize,
+                        text = card.meaning,
+                        fontSize = if (card.meaning.length <= 25) 28.sp else if (card.meaning.length <= 50) 22.sp else 18.sp,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface,
                         textAlign = TextAlign.Center,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
+                        lineHeight = 34.sp
                     )
 
+                    Spacer(modifier = Modifier.height(16.dp))
+
                     Surface(
-                        shape = RoundedCornerShape(8.dp),
-                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
+                        shape = RoundedCornerShape(12.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
                     ) {
                         Text(
-                            text = card.hiragana,
-                            fontSize = 15.sp,
+                            text = category?.enName ?: "JLPT N3 Vocabulary",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
+                        )
+                    }
+                }
+            } else {
+                // Kanji Backside: Kanji + On/Kun readings + English Meaning
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f)
+                        .verticalScroll(rememberScrollState())
+                        .padding(vertical = 4.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    // Word Display Block
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        val baseSp = getDynamicFontSize(card.kanji).value * 0.8f
+                        val kanjiSize = baseSp.coerceAtMost(32f).sp
+                        Text(
+                            text = card.kanji,
+                            fontSize = kanjiSize,
                             fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp),
+                            color = MaterialTheme.colorScheme.onSurface,
                             textAlign = TextAlign.Center,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis
                         )
+
+                        Surface(
+                            shape = RoundedCornerShape(8.dp),
+                            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
+                        ) {
+                            Text(
+                                text = card.hiragana,
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp),
+                                textAlign = TextAlign.Center,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
                     }
-                }
 
-                Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(8.dp))
 
-                // English Meaning Box
-                Surface(
-                    shape = RoundedCornerShape(16.dp),
-                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(
-                        modifier = Modifier.padding(10.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
+                    // English Meaning Box
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                        modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text(
-                            text = "ENGLISH MEANING",
-                            style = MaterialTheme.typography.labelSmall,
-                            fontSize = 10.sp,
-                            letterSpacing = 1.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
-                        )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = card.meaning,
-                            fontSize = getMeaningFontSize(card.meaning),
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            textAlign = TextAlign.Center,
-                            softWrap = true,
-                            lineHeight = 20.sp
-                        )
+                        Column(
+                            modifier = Modifier.padding(10.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Text(
+                                text = "ENGLISH MEANING",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontSize = 10.sp,
+                                letterSpacing = 1.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
+                            )
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = card.meaning,
+                                fontSize = getMeaningFontSize(card.meaning),
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                textAlign = TextAlign.Center,
+                                softWrap = true,
+                                lineHeight = 20.sp
+                            )
+                        }
                     }
+
+                    Spacer(modifier = Modifier.height(6.dp))
+
+                    // Category tag
+                    Text(
+                        text = "Set: ${category?.enName ?: "JLPT N3"}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontSize = 11.sp
+                    )
                 }
-
-                Spacer(modifier = Modifier.height(6.dp))
-
-                // Category tag
-                Text(
-                    text = "Set: ${category?.enName ?: "JLPT N3"}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontSize = 11.sp
-                )
             }
 
             // Bottom Footer

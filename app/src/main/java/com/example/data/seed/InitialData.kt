@@ -60,7 +60,31 @@ object InitialData {
         }
     }
 
-    val CATEGORIES: List<Category> = KANJI_CATEGORIES + VOCAB_CATEGORIES
+    val YOUR_KANJI_CATEGORY = Category(
+        id = "custom_kanji",
+        sectionType = "kanji",
+        weekNumber = 0,
+        dayNumber = 0,
+        jpName = "あなたの漢字",
+        enName = "Your Kanji",
+        description = "Custom added Kanji flashcards",
+        glyph = "自"
+    )
+
+    val YOUR_VOCAB_CATEGORY = Category(
+        id = "custom_vocab",
+        sectionType = "vocab",
+        weekNumber = 0,
+        dayNumber = 0,
+        jpName = "あなたの単語",
+        enName = "Your Vocab",
+        description = "Custom added Vocabulary flashcards",
+        glyph = "自"
+    )
+
+    val CUSTOM_CATEGORIES = listOf(YOUR_KANJI_CATEGORY, YOUR_VOCAB_CATEGORY)
+
+    val CATEGORIES: List<Category> = KANJI_CATEGORIES + VOCAB_CATEGORIES + CUSTOM_CATEGORIES
 
     fun getWeeks(sectionType: String): List<WeekInfo> {
         return if (sectionType == "vocab") VOCAB_WEEKS else KANJI_WEEKS
